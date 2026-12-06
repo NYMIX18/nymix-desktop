@@ -1,0 +1,41 @@
+name: Build NYMIX Windows apps
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - key: Staff
+            name: "NYMIX Staff"
+            id: tech.nymix.staff
+            url: https://nymix-tech.ethiodeploy.app/staff_portal.php
+          - key: Client
+            name: "NYMIX Client"
+            id: tech.nymix.client
+            url: https://nymix-tech.ethiodeploy.app/client_portal.php
+          - key: Warehouse
+            name: "NYMIX Warehouse"
+            id: tech.nymix.warehouse
+            url: https://nymix-tech.ethiodeploy.app/warehouse.php
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: node set-app.js "${{ matrix.name }}" "${{ matrix.id }}" "${{ matrix.url }}"
+      - run: npx tauri icon app-icon.png
+      - run: npx tauri build
+      - name: Name the installer
+        shell: pwsh
+        run: Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1).FullName "NYMIX_${{ matrix.key }}_Setup.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NYMIX_${{ matrix.key }}_Setup
+          path: NYMIX_${{ matrix.key }}_Setup.exe
